@@ -18,9 +18,9 @@ socketio = SocketIO(app, cors_allowed_origins="*")
 # ==============================
 LANGUAGE_MODE = "EN"
 
-BUFFER_SIZE = 15
-STABILITY_RATIO = 0.7
-HOLD_TIME = 1.5
+BUFFER_SIZE = 10
+STABILITY_RATIO = 0.6
+HOLD_TIME = 1.0
 SWIPE_THRESHOLD = 0.08
 REQUIRED_CONFIRMATIONS = 2
 
@@ -52,7 +52,10 @@ GESTURE_MAP = {
     (0,0,0,0,0): "WATER",
     (1,0,0,0,0): "THUMB",
     (0,1,0,0,0): "ATTENTION",
-    (0,1,1,0,0): "TWO_FINGER"
+    (0,1,1,0,0): "TWO_FINGER",
+    (1,1,0,0,0): "PEACE",
+    (1,1,1,0,0): "THREE",
+    (1,1,1,1,0): "FOUR"
 }
 
 # ==============================
@@ -60,13 +63,13 @@ GESTURE_MAP = {
 # ==============================
 MESSAGES_EN = {
     "EMERGENCY": "EMERGENCY – Need help!",
-    "WATER": "I need water.",
-    "MEDICINE_TAKEN": "I have taken my medicine.",
-    "CALL_NURSE": "Please call the nurse.",
-    "HEADACHE": "I have a headache.",
-    "STOMACH_PAIN": "I have stomach pain.",
-    "LEFT_PAIN": "I have pain on my left side.",
-    "RIGHT_PAIN": "I have pain on my right side."
+    "WATER": "WATER – Need water!",
+    "MEDICINE_TAKEN": "Medicine taken",
+    "CALL_NURSE": "NURSE – Call nurse!",
+    "HEADACHE": "HEADACHE – Head pain!",
+    "STOMACH_PAIN": "STOMACH PAIN – Stomach pain!",
+    "LEFT_PAIN": "LEFT PAIN – Pain on left side!",
+    "RIGHT_PAIN": "RIGHT PAIN – Pain on right side!"
 }
 
 # ==============================
@@ -119,6 +122,9 @@ def predict_gesture(frame):
         fingers = count_fingers(hand, label)
         finger_count = sum(fingers)
         base_gesture = GESTURE_MAP.get(fingers, "")
+        
+        # Debug logging
+        print(f"🖐️ Fingers detected: {fingers} | Count: {finger_count} | Base gesture: {base_gesture}")
 
         # Direction
         direction = ""
@@ -173,14 +179,17 @@ def predict_gesture(frame):
 
     if len(gesture_buffer) == BUFFER_SIZE:
         g, freq = Counter(gesture_buffer).most_common(1)[0]
+        print(f"📊 Buffer analysis: {g} appears {freq}/{BUFFER_SIZE} times (need {STABILITY_RATIO*100}%)")
         if freq / BUFFER_SIZE >= STABILITY_RATIO:
             now = time.time()
             if g == last_gesture:
                 if now - gesture_start_time >= HOLD_TIME:
+                    print(f"✅ CONFIRMED GESTURE: {g}")
                     return g
             else:
                 last_gesture = g
                 gesture_start_time = now
+                print(f"🔄 New gesture detected, starting hold timer: {g}")
 
     return None
 

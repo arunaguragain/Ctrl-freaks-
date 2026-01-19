@@ -8,7 +8,7 @@ import { gestureApi } from '@/lib/api';
 
 export default function Interpreter() {
   const [language, setLanguage] = useState<'english' | 'nepali'>('nepali');
-  const [audioEnabled, setAudioEnabled] = useState(true);
+  const [audioEnabled, setAudioEnabled] = useState(true); // Enable audio by default
   const [cameraActive, setCameraActive] = useState(false);
   const [recognizedText, setRecognizedText] = useState<string>('');
   const [recognizedTextNepali, setRecognizedTextNepali] = useState<string>('');
@@ -68,25 +68,43 @@ export default function Interpreter() {
       const frameData = canvas.toDataURL('image/jpeg', 0.8);
       
       const result = await detectGesture(frameData);
+      console.log('🎯 Detection result received:', result);
 
       // Only process if a valid gesture was detected
       if (result && result.gesture && result.text) {
         console.log('✅ Valid gesture detected:', result.gesture);
+        console.log('📝 Full result object:', JSON.stringify(result, null, 2));
+        
         addToHistory(result);
 
         // Store both language versions
         setRecognizedText(result.text);
-        setRecognizedTextNepali(result.textNepali);
+        setRecognizedTextNepali(result.textNepali || result.text);
         console.log('Updated text - EN:', result.text, 'NP:', result.textNepali);
 
-        // Get text based on selected language
-        const displayText = language === 'nepali' ? result.textNepali : result.text;
+        // Get text based on selected language for display
+        const displayText = language === 'nepali' ? (result.textNepali || result.text) : result.text;
         console.log('🌐 Selected language:', language, '| Display text:', displayText);
+        console.log('🔊 Audio enabled state:', audioEnabled);
 
-        // Play audio if enabled (use Web Speech API with selected language text)
-        if (audioEnabled && displayText) {
-          console.log('🔊 Audio enabled, playing:', displayText);
-          playAudio(displayText);
+        // Play audio in BOTH languages if enabled
+        if (audioEnabled) {
+          console.log('🔊 Playing audio - First English, then Nepali');
+          console.log('🔊 English text:', result.text);
+          console.log('🔊 Nepali text:', result.textNepali);
+          
+          // Play English first
+          playAudio(result.text);
+          
+          // Wait 3 seconds then play Nepali
+          if (result.textNepali) {
+            setTimeout(() => {
+              console.log('🔊 Now playing Nepali audio');
+              playAudio(result.textNepali);
+            }, 3000);
+          }
+        } else {
+          console.log('🔇 Audio is disabled');
         }
 
         // Upload frame to database only when gesture is detected

@@ -72,19 +72,10 @@ export const useGestureDetection = () => {
    */
   const playAudio = useCallback((text: string) => {
     try {
-      console.log('🔊 playAudio called with text:', text);
+      console.log('🔊 playAudio function called with text:', text);
       
-      // Don't play if audio is already playing
-      if (audioPlayingRef.current) {
-        console.log('⏸️ Audio already playing, skipping...');
-        return;
-      }
-
       // Use Web Speech API (browser native)
       if ('speechSynthesis' in window) {
-        // Cancel any ongoing speech
-        window.speechSynthesis.cancel();
-
         // Wait for voices to load
         const speak = () => {
           const utterance = new SpeechSynthesisUtterance(text);
@@ -95,6 +86,7 @@ export const useGestureDetection = () => {
           
           // Detect language from text (Nepali characters vs English)
           const hasNepaliChars = /[\u0900-\u097F]/.test(text);
+          console.log('🔍 Text analysis - Has Nepali chars:', hasNepaliChars, '| Text:', text);
           
           if (hasNepaliChars) {
             // Try to find Hindi/Nepali voice (they're similar)
@@ -105,11 +97,11 @@ export const useGestureDetection = () => {
             if (nepaliVoice) {
               utterance.voice = nepaliVoice;
               utterance.lang = nepaliVoice.lang;
-              console.log('🎵 Using voice:', nepaliVoice.name, '| Lang:', nepaliVoice.lang);
+              console.log('🎵 Using Nepali/Hindi voice:', nepaliVoice.name, '| Lang:', nepaliVoice.lang);
             } else {
               // Fallback: use default voice without language restriction
               utterance.lang = 'en-US';
-              console.log('⚠️ No Nepali/Hindi voice found, using default voice');
+              console.log('⚠️ No Nepali/Hindi voice found, using default voice for Nepali text');
             }
           } else {
             // English text - find English voice
@@ -117,9 +109,10 @@ export const useGestureDetection = () => {
             if (englishVoice) {
               utterance.voice = englishVoice;
               utterance.lang = englishVoice.lang;
-              console.log('🎵 Using voice:', englishVoice.name, '| Lang:', englishVoice.lang);
+              console.log('🎵 Using English voice:', englishVoice.name, '| Lang:', englishVoice.lang);
             } else {
               utterance.lang = 'en-US';
+              console.log('⚠️ No English voice found, using default');
             }
           }
           

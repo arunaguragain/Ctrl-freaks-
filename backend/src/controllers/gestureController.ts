@@ -30,9 +30,13 @@ export const handleGesture = async (req: Request<{}, {}, GestureRequestBody>, re
       return res.json({ gesture: null, text: null, textNepali: null, audio: null, alertTriggered: false });
     }
 
-    // Get text in both English and Nepali
-    const text = message || getTextFromGesture(gesture, "EN");
-    const textNepali = getTextFromGesture(gesture, "NP");
+    // Always use our bilingual gesture mapping (ignore Python message)
+    const text = getTextFromGesture(gesture, "EN");
+    const textNepali = getTextFromGesture(gesture, "NP") || text; // Fallback to English if Nepali not found
+
+    console.log("Gesture from AI:", gesture);
+    console.log("Text EN:", text);
+    console.log("Text NP:", textNepali);
 
     // Generate audio URL for the text (use English text)
     const audio = generateAudioUrl(text);

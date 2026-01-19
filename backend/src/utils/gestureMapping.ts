@@ -10,32 +10,32 @@ export const gestureMapping = {
     NP: "आपतकालीन अवस्था – मद्दत चाहियो!",
   },
   WATER: {
-    EN: "I need water",
-    NP: "मलाई पानी चाहियो",
+    EN: "WATER – Need water!",
+    NP: "पानी – पानी चाहियो!",
   },
   MEDICINE_TAKEN: {
-    EN: "I have taken my medicine",
-    NP: "मैले औषधि खाइसके",
+    EN: "Medicine taken",
+    NP: "औषध लिइसकेको छु",
   },
   CALL_NURSE: {
-    EN: "Please call the nurse",
-    NP: "कृपया नर्सलाई बोलाउनुहोस्",
+    EN: "NURSE – Call nurse!",
+    NP: "नर्स – नर्स बोलाउनुस्!",
   },
   HEADACHE: {
-    EN: "I have a headache",
-    NP: "मलाई टाउको दुखिरहेको छ",
+    EN: "HEADACHE – Head pain!",
+    NP: "सिरदर्द – सिर दुखेको छ!",
   },
   STOMACH_PAIN: {
-    EN: "I have stomach pain",
-    NP: "मलाई पेट दुखिरहेको छ",
+    EN: "STOMACH PAIN – Stomach pain!",
+    NP: "पेट दर्द – पेट दुखेको छ!",
   },
   LEFT_PAIN: {
-    EN: "I have pain on my left side",
-    NP: "मेरो बाँया पट्टि दुखिरहेको छ",
+    EN: "LEFT PAIN – Pain on left side!",
+    NP: "बायाँ पक्षको दर्द – बायाँ पक्षमा दर्द छ!",
   },
   RIGHT_PAIN: {
-    EN: "I have pain on my right side",
-    NP: "मेरो दायाँ पट्टि दुखिरहेको छ",
+    EN: "RIGHT PAIN – Pain on right side!",
+    NP: "दायाँ पक्षको दर्द – दायाँ पक्षमा दर्द छ!",
   },
   LEFT_DIRECTION: {
     EN: "Left side pain",
