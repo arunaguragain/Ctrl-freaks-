@@ -72,8 +72,11 @@ export const useGestureDetection = () => {
    */
   const playAudio = useCallback((text: string) => {
     try {
+      console.log('🔊 playAudio called with text:', text);
+      
       // Don't play if audio is already playing
       if (audioPlayingRef.current) {
+        console.log('⏸️ Audio already playing, skipping...');
         return;
       }
 
@@ -82,31 +85,83 @@ export const useGestureDetection = () => {
         // Cancel any ongoing speech
         window.speechSynthesis.cancel();
 
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.rate = 1;
-        utterance.pitch = 1;
-        utterance.volume = 1;
+        // Wait for voices to load
+        const speak = () => {
+          const utterance = new SpeechSynthesisUtterance(text);
+          
+          // Get available voices
+          const voices = window.speechSynthesis.getVoices();
+          console.log('📢 Available voices:', voices.length);
+          
+          // Detect language from text (Nepali characters vs English)
+          const hasNepaliChars = /[\u0900-\u097F]/.test(text);
+          
+          if (hasNepaliChars) {
+            // Try to find Hindi/Nepali voice (they're similar)
+            const nepaliVoice = voices.find(v => 
+              v.lang.includes('ne') || v.lang.includes('hi') || v.lang.includes('HI')
+            );
+            
+            if (nepaliVoice) {
+              utterance.voice = nepaliVoice;
+              utterance.lang = nepaliVoice.lang;
+              console.log('🎵 Using voice:', nepaliVoice.name, '| Lang:', nepaliVoice.lang);
+            } else {
+              // Fallback: use default voice without language restriction
+              utterance.lang = 'en-US';
+              console.log('⚠️ No Nepali/Hindi voice found, using default voice');
+            }
+          } else {
+            // English text - find English voice
+            const englishVoice = voices.find(v => v.lang.includes('en'));
+            if (englishVoice) {
+              utterance.voice = englishVoice;
+              utterance.lang = englishVoice.lang;
+              console.log('🎵 Using voice:', englishVoice.name, '| Lang:', englishVoice.lang);
+            } else {
+              utterance.lang = 'en-US';
+            }
+          }
+          
+          utterance.rate = 0.85;
+          utterance.pitch = 1;
+          utterance.volume = 1;
 
-        audioPlayingRef.current = true;
-        setState((prev) => ({ ...prev, isPlayingAudio: true }));
+          audioPlayingRef.current = true;
+          setState((prev) => ({ ...prev, isPlayingAudio: true }));
 
-        utterance.onend = () => {
-          audioPlayingRef.current = false;
-          setState((prev) => ({ ...prev, isPlayingAudio: false }));
+          utterance.onstart = () => {
+            console.log('▶️ Audio started playing');
+          };
+
+          utterance.onend = () => {
+            console.log('✅ Audio finished');
+            audioPlayingRef.current = false;
+            setState((prev) => ({ ...prev, isPlayingAudio: false }));
+          };
+
+          utterance.onerror = (event) => {
+            console.error('❌ Speech error:', event.error, event);
+            audioPlayingRef.current = false;
+            setState((prev) => ({ ...prev, isPlayingAudio: false }));
+          };
+
+          window.speechSynthesis.speak(utterance);
         };
 
-        utterance.onerror = () => {
-          audioPlayingRef.current = false;
-          setState((prev) => ({ ...prev, isPlayingAudio: false }));
-          console.error("Speech synthesis error");
-        };
-
-        window.speechSynthesis.speak(utterance);
+        // Chrome needs voices to load first
+        if (window.speechSynthesis.getVoices().length === 0) {
+          window.speechSynthesis.onvoiceschanged = () => {
+            speak();
+          };
+        } else {
+          speak();
+        }
       } else {
-        console.warn("Web Speech API not supported in this browser");
+        console.warn('⚠️ Web Speech API not supported in this browser');
       }
     } catch (error) {
-      console.error("Error setting up audio:", error);
+      console.error('❌ Error setting up audio:', error);
       audioPlayingRef.current = false;
       setState((prev) => ({ ...prev, isPlayingAudio: false }));
     }

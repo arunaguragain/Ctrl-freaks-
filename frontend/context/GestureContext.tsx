@@ -29,6 +29,11 @@ export const GestureProvider: React.FC<{ children: React.ReactNode }> = ({
   const [lastAlert, setLastAlert] = useState<GestureResponse | null>(null);
 
   const addToHistory = useCallback((gesture: GestureResponse) => {
+    // Only add valid gestures to history
+    if (!gesture || !gesture.gesture || !gesture.text) {
+      return;
+    }
+    
     setDetectionHistory((prev) => [gesture, ...prev].slice(0, 100)); // Keep last 100
 
     // Track alerts separately

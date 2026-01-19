@@ -67,11 +67,11 @@ export default function Interpreter() {
       
       const frameData = canvas.toDataURL('image/jpeg', 0.8);
       
-      console.log('Sending frame to backend...');
       const result = await detectGesture(frameData);
-      console.log('Gesture detection result:', result);
 
-      if (result) {
+      // Only process if a valid gesture was detected
+      if (result && result.gesture && result.text) {
+        console.log('✅ Valid gesture detected:', result.gesture);
         addToHistory(result);
 
         // Store both language versions
@@ -81,16 +81,18 @@ export default function Interpreter() {
 
         // Get text based on selected language
         const displayText = language === 'nepali' ? result.textNepali : result.text;
+        console.log('🌐 Selected language:', language, '| Display text:', displayText);
 
         // Play audio if enabled (use Web Speech API with selected language text)
         if (audioEnabled && displayText) {
+          console.log('🔊 Audio enabled, playing:', displayText);
           playAudio(displayText);
         }
 
-        // Upload frame to database
+        // Upload frame to database only when gesture is detected
         try {
           await gestureApi.uploadFrame(frameData, result.gesture, result.text);
-          console.log('Frame uploaded to database');
+          console.log('📤 Frame uploaded to database');
         } catch (uploadError) {
           console.error('Error uploading frame:', uploadError);
           // Don't fail the gesture detection if upload fails
