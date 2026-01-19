@@ -22,6 +22,7 @@ export const useGestureDetection = () => {
   });
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioPlayingRef = useRef<boolean>(false);
 
   /**
    * Detect gesture from frame data
@@ -66,28 +67,47 @@ export const useGestureDetection = () => {
   );
 
   /**
-   * Play audio for detected gesture
-   * @param audioUrl - URL or data URL of audio
+   * Play audio for detected gesture using Web Speech API
+   * @param text - Text to speak
    */
-  const playAudio = useCallback((audioUrl: string) => {
+  const playAudio = useCallback((text: string) => {
     try {
-      setState((prev) => ({ ...prev, isPlayingAudio: true }));
-
-      if (!audioRef.current) {
-        audioRef.current = new Audio();
+      // Don't play if audio is already playing
+      if (audioPlayingRef.current) {
+        return;
       }
 
-      audioRef.current.src = audioUrl;
-      audioRef.current.onended = () => {
-        setState((prev) => ({ ...prev, isPlayingAudio: false }));
-      };
+      // Use Web Speech API (browser native)
+      if ('speechSynthesis' in window) {
+        // Cancel any ongoing speech
+        window.speechSynthesis.cancel();
 
-      audioRef.current.play().catch((error) => {
-        console.error("Error playing audio:", error);
-        setState((prev) => ({ ...prev, isPlayingAudio: false }));
-      });
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.rate = 1;
+        utterance.pitch = 1;
+        utterance.volume = 1;
+
+        audioPlayingRef.current = true;
+        setState((prev) => ({ ...prev, isPlayingAudio: true }));
+
+        utterance.onend = () => {
+          audioPlayingRef.current = false;
+          setState((prev) => ({ ...prev, isPlayingAudio: false }));
+        };
+
+        utterance.onerror = () => {
+          audioPlayingRef.current = false;
+          setState((prev) => ({ ...prev, isPlayingAudio: false }));
+          console.error("Speech synthesis error");
+        };
+
+        window.speechSynthesis.speak(utterance);
+      } else {
+        console.warn("Web Speech API not supported in this browser");
+      }
     } catch (error) {
       console.error("Error setting up audio:", error);
+      audioPlayingRef.current = false;
       setState((prev) => ({ ...prev, isPlayingAudio: false }));
     }
   }, []);
@@ -100,6 +120,7 @@ export const useGestureDetection = () => {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
     }
+    audioPlayingRef.current = false;
     setState((prev) => ({ ...prev, isPlayingAudio: false }));
   }, []);
 

@@ -1,53 +1,81 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { useVideoCapture } from '@/hooks/useVideoCapture';
+import { useGestureDetection } from '@/hooks/useGestureDetection';
+import { useGestureContext } from '@/context/GestureContext';
 
 export default function Interpreter() {
   const [language, setLanguage] = useState<'english' | 'nepali'>('nepali');
   const [audioEnabled, setAudioEnabled] = useState(true);
   const [cameraActive, setCameraActive] = useState(false);
-  const [cameraError, setCameraError] = useState<string | null>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const streamRef = useRef<MediaStream | null>(null);
+  const captureIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  
+  const { state: videoCaptureState, startCapture, stopCapture, videoRef, canvasRef } = useVideoCapture();
+  const { detectGesture, playAudio } = useGestureDetection();
+  const { addToHistory } = useGestureContext();
 
   useEffect(() => {
     if (cameraActive) {
-      startCamera();
+      startCapture();
     } else {
-      stopCamera();
+      stopCapture();
     }
 
     return () => {
-      stopCamera();
+      if (captureIntervalRef.current) {
+        clearInterval(captureIntervalRef.current);
+      }
+      stopCapture();
     };
-  }, [cameraActive]);
+  }, [cameraActive, startCapture, stopCapture]);
 
-  const startCamera = async () => {
+  // Auto-capture frames every 500ms when camera is active
+  useEffect(() => {
+    if (videoCaptureState.isActive && cameraActive) {
+      captureIntervalRef.current = setInterval(async () => {
+        await captureAndSendFrame();
+      }, 500);
+    } else {
+      if (captureIntervalRef.current) {
+        clearInterval(captureIntervalRef.current);
+        captureIntervalRef.current = null;
+      }
+    }
+
+    return () => {
+      if (captureIntervalRef.current) {
+        clearInterval(captureIntervalRef.current);
+      }
+    };
+  }, [videoCaptureState.isActive, cameraActive]);
+
+  const captureAndSendFrame = async () => {
     try {
-      setCameraError(null);
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { 
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
-          facingMode: 'user'
-        },
-        audio: false,
-      });
+      if (!videoRef.current || !canvasRef.current) return;
+
+      const canvas = canvasRef.current;
+      const context = canvas.getContext('2d');
+      if (!context) return;
+
+      canvas.width = videoRef.current.videoWidth;
+      canvas.height = videoRef.current.videoHeight;
+      context.drawImage(videoRef.current, 0, 0);
       
-      streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
+      const frameData = canvas.toDataURL('image/jpeg', 0.8);
+      
+      const result = await detectGesture(frameData);
+
+      if (result) {
+        addToHistory(result);
+
+        // Play audio if enabled
+        if (audioEnabled && result.audio) {
+          playAudio(result.audio);
+        }
       }
     } catch (error) {
-      setCameraError('Camera access denied. Please enable camera permissions in your browser settings.');
-      setCameraActive(false);
-    }
-  };
-
-  const stopCamera = () => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach(track => track.stop());
-      streamRef.current = null;
+      console.error('Error capturing frame:', error);
     }
   };
   
@@ -62,7 +90,7 @@ export default function Interpreter() {
           <div className="bg-white rounded-2xl shadow-lg p-6 border border-slate-200 flex flex-col overflow-hidden">
             <h2 className="text-lg font-bold text-slate-900 mb-4">Live Camera Feed</h2>
             <div className="relative flex-1 bg-gradient-to-br from-slate-100 to-slate-200 rounded-xl flex items-center justify-center overflow-hidden">
-              {cameraActive && !cameraError ? (
+              {cameraActive && !videoCaptureState.error ? (
                 <video
                   ref={videoRef}
                   autoPlay
@@ -79,10 +107,10 @@ export default function Interpreter() {
                     </svg>
                   </div>
                   <h3 className="text-lg font-semibold text-slate-700 mb-2">
-                    {cameraError ? 'Camera Error' : 'Camera Inactive'}
+                    {videoCaptureState.error ? 'Camera Error' : 'Camera Inactive'}
                   </h3>
                   <p className="text-sm text-slate-600 mb-4">
-                    {cameraError || 'Click the button below to enable camera'}
+                    {videoCaptureState.error || 'Click the button below to enable camera'}
                   </p>
                   <button 
                     onClick={() => setCameraActive(!cameraActive)}
@@ -95,7 +123,7 @@ export default function Interpreter() {
                   </button>
                 </div>
               )}
-              {cameraActive && !cameraError && (
+              {cameraActive && !videoCaptureState.error && (
                 <button 
                   onClick={() => setCameraActive(false)}
                   className="absolute top-4 right-4 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors inline-flex items-center gap-2 text-sm font-medium"
@@ -169,6 +197,9 @@ export default function Interpreter() {
           <p>© 2026 Nepali Sign Language Interpreter - Healthcare Edition</p>
           <p className="text-xs text-slate-500 mt-1">Designed for accessibility and ease of use</p>
         </footer>
+
+        {/* Hidden canvas for frame capture */}
+        <canvas ref={canvasRef} style={{ display: 'none' }} />
       </div>
     </div>
   );

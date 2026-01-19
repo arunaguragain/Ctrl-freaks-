@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Navbar from '@/components/Navbar';
 import Sidebar from '@/components/Sidebar';
+import { GestureProvider } from '@/context/GestureContext';
 
 export default function LayoutContent({
   children,
@@ -12,7 +13,8 @@ export default function LayoutContent({
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
-    <div className="flex h-screen bg-gray-50">
+    <GestureProvider>
+      <div className="flex h-screen bg-gray-50">
       {/* Sidebar */}
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
@@ -27,5 +29,6 @@ export default function LayoutContent({
         </main>
       </div>
     </div>
+    </GestureProvider>
   );
 }
