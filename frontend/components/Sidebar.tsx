@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 
 interface NavItem {
   label: string;
@@ -19,7 +20,7 @@ interface SidebarProps {
 const defaultNavItems: NavItem[] = [
   {
     label: 'Interpreter',
-    href: '/',
+    href: '/interpreter',
     description: 'Real-time sign translation',
     icon: (
       <svg
@@ -82,60 +83,52 @@ const defaultNavItems: NavItem[] = [
 export default function Sidebar({ isOpen = true, onClose, navItems = defaultNavItems }: SidebarProps) {
   return (
     <>
-      {/* Overlay for mobile */}
+      {/* Overlay */}
       {isOpen && (
         <div
-          className="fixed inset-0 bg-black bg-opacity-50 lg:hidden z-30"
+          className="fixed inset-0 bg-black/40 backdrop-blur-sm z-30 animate-in fade-in duration-200"
           onClick={onClose}
         />
       )}
 
       {/* Sidebar */}
       <aside
-        className={`fixed left-0 top-0 h-full w-64 bg-white shadow-lg transform transition-transform duration-300 ease-in-out lg:relative lg:translate-x-0 z-40 ${
+        className={`fixed left-0 top-0 h-full w-72 bg-white shadow-2xl transform transition-all duration-300 ease-out z-40 ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         <div className="flex flex-col h-full">
-          {/* Sidebar Header with Logo */}
-          <div className="bg-gradient-to-r from-blue-600 to-blue-700 p-6 text-white">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-lg bg-white bg-opacity-20 flex items-center justify-center">
-                <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z" />
-                </svg>
-              </div>
-              <div>
-                <h2 className="text-lg font-bold">NSL Interpreter</h2>
-                <p className="text-xs text-blue-100">Healthcare Edition</p>
-              </div>
-            </div>
+          {/* Sidebar Header */}
+          <div className="relative bg-gradient-to-br from-white to-slate-50 border-b border-slate-200 h-16 flex items-center justify-between px-5">
+            <h2 className="text-lg font-bold bg-gradient-to-r from-slate-900 to-slate-700 bg-clip-text text-transparent">Menu</h2>
             <button
               onClick={onClose}
-              className="lg:hidden absolute top-4 right-4 p-1 rounded-md hover:bg-white hover:bg-opacity-20"
+              className="p-2 rounded-lg hover:bg-slate-100 transition-colors group"
               aria-label="Close sidebar"
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-5 h-5 text-slate-600 group-hover:text-slate-900 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
           </div>
 
           {/* Navigation Items */}
-          <nav className="flex-1 overflow-y-auto p-4">
-            <ul className="space-y-1">
+          <nav className="flex-1 overflow-y-auto p-5">
+            <ul className="space-y-2">
               {navItems.map((item) => (
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="flex items-center gap-3 px-4 py-3 rounded-lg text-gray-700 text-sm hover:bg-blue-50 hover:text-blue-600 transition-colors"
+                    className="group flex items-start gap-3 px-4 py-3.5 rounded-xl text-slate-700 text-sm hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50 hover:text-blue-700 transition-all duration-200 hover:shadow-sm border border-transparent hover:border-blue-100"
                     onClick={onClose}
                   >
-                    {item.icon}
-                    <div>
-                      <span className="block font-medium">{item.label}</span>
+                    <div className="mt-0.5 text-slate-500 group-hover:text-blue-600 transition-colors">
+                      {item.icon}
+                    </div>
+                    <div className="flex-1">
+                      <span className="block font-semibold">{item.label}</span>
                       {item.description && (
-                        <span className="text-xs text-gray-500">{item.description}</span>
+                        <span className="text-xs text-slate-500 group-hover:text-blue-600/80">{item.description}</span>
                       )}
                     </div>
                   </Link>
@@ -145,19 +138,24 @@ export default function Sidebar({ isOpen = true, onClose, navItems = defaultNavI
           </nav>
 
           {/* Quick Tips */}
-          <div className="border-t border-gray-200 p-4">
-            <p className="text-xs font-semibold text-gray-600 mb-3">Quick Tips:</p>
-            <ul className="space-y-2 text-xs text-gray-600">
-              <li className="flex gap-2">
-                <span>•</span>
+          <div className="border-t border-slate-200 bg-gradient-to-br from-slate-50 to-white p-5">
+            <p className="text-xs font-bold text-slate-700 mb-3 flex items-center gap-2">
+              <svg className="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              Quick Tips
+            </p>
+            <ul className="space-y-2.5 text-xs text-slate-600">
+              <li className="flex gap-2 items-start">
+                <span className="text-blue-600 font-bold">•</span>
                 <span>Ensure good lighting</span>
               </li>
-              <li className="flex gap-2">
-                <span>•</span>
+              <li className="flex gap-2 items-start">
+                <span className="text-blue-600 font-bold">•</span>
                 <span>Keep hands visible</span>
               </li>
-              <li className="flex gap-2">
-                <span>•</span>
+              <li className="flex gap-2 items-start">
+                <span className="text-blue-600 font-bold">•</span>
                 <span>Check confidence score</span>
               </li>
             </ul>
