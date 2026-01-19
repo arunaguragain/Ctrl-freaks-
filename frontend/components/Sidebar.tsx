@@ -184,7 +184,7 @@ export default function Sidebar({ isOpen = true, onClose, navItems = defaultNavI
               </li>
               <li className="flex gap-2 items-start">
                 <span className="text-blue-600 font-bold">•</span>
-                <span>Check confidence score</span>
+                <span>Hold gesture steady for a moment</span>
               </li>
             </ul>
           </div>

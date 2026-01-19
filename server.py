@@ -4,7 +4,7 @@ import time
 import base64
 import numpy as np
 from collections import deque, Counter
-from flask import Flask
+from flask import Flask, request, jsonify
 from flask_socketio import SocketIO
 
 # ==============================
@@ -197,6 +197,33 @@ def handle_frame(data):
             "gesture": gesture,
             "message": MESSAGES_EN.get(gesture, "")
         })
+
+# ==============================
+# REST API ENDPOINT (for Node.js backend)
+# ==============================
+@app.route('/predict', methods=['POST'])
+def predict():
+    try:
+        data = request.json
+        frame_data = data.get('frameData', '')
+        
+        if not frame_data:
+            return jsonify({'error': 'No frameData provided'}), 400
+        
+        frame = decode_image(frame_data)
+        gesture = predict_gesture(frame)
+        
+        if gesture:
+            return jsonify({
+                'gesture': gesture,
+                'message': MESSAGES_EN.get(gesture, '')
+            })
+        else:
+            # No gesture detected, return null
+            return jsonify({'gesture': None, 'message': None})
+            
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
 
 # ==============================
 # RUN SERVER

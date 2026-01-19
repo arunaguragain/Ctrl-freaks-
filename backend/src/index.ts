@@ -3,6 +3,7 @@ import cors from "cors";
 import dotenv from "dotenv";
 import configModule from "./utils/config";
 import gestureRoutes from "./routes/gesture";
+import frameRoutes from "./routes/frame";
 
 dotenv.config();
 
@@ -18,6 +19,7 @@ app.use((req, res, next) => {
 });
 
 app.use("/gesture", gestureRoutes);
+app.use("/frame", frameRoutes);
 
 app.get("/", (req: express.Request, res: express.Response) => res.send("Backend running"));
 

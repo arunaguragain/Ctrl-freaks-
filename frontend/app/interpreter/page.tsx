@@ -4,11 +4,14 @@ import { useState, useEffect, useRef } from 'react';
 import { useVideoCapture } from '@/hooks/useVideoCapture';
 import { useGestureDetection } from '@/hooks/useGestureDetection';
 import { useGestureContext } from '@/context/GestureContext';
+import { gestureApi } from '@/lib/api';
 
 export default function Interpreter() {
   const [language, setLanguage] = useState<'english' | 'nepali'>('nepali');
   const [audioEnabled, setAudioEnabled] = useState(true);
   const [cameraActive, setCameraActive] = useState(false);
+  const [recognizedText, setRecognizedText] = useState<string>('');
+  const [recognizedTextNepali, setRecognizedTextNepali] = useState<string>('');
   const captureIntervalRef = useRef<NodeJS.Timeout | null>(null);
   
   const { state: videoCaptureState, startCapture, stopCapture, videoRef, canvasRef } = useVideoCapture();
@@ -64,14 +67,33 @@ export default function Interpreter() {
       
       const frameData = canvas.toDataURL('image/jpeg', 0.8);
       
+      console.log('Sending frame to backend...');
       const result = await detectGesture(frameData);
+      console.log('Gesture detection result:', result);
 
       if (result) {
         addToHistory(result);
 
-        // Play audio if enabled
-        if (audioEnabled && result.audio) {
-          playAudio(result.audio);
+        // Store both language versions
+        setRecognizedText(result.text);
+        setRecognizedTextNepali(result.textNepali);
+        console.log('Updated text - EN:', result.text, 'NP:', result.textNepali);
+
+        // Get text based on selected language
+        const displayText = language === 'nepali' ? result.textNepali : result.text;
+
+        // Play audio if enabled (use Web Speech API with selected language text)
+        if (audioEnabled && displayText) {
+          playAudio(displayText);
+        }
+
+        // Upload frame to database
+        try {
+          await gestureApi.uploadFrame(frameData, result.gesture, result.text);
+          console.log('Frame uploaded to database');
+        } catch (uploadError) {
+          console.error('Error uploading frame:', uploadError);
+          // Don't fail the gesture detection if upload fails
         }
       }
     } catch (error) {
@@ -183,11 +205,21 @@ export default function Interpreter() {
               </div>
             </div>
             <div className="flex-1 bg-gradient-to-br from-slate-50 to-blue-50/30 rounded-xl p-8 flex flex-col items-center justify-center border border-slate-200 overflow-auto">
-              <svg className="w-12 h-12 text-blue-400 mb-4 animate-pulse flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
-              </svg>
-              <p className="text-slate-700 font-medium mb-1">Waiting for sign language input...</p>
-              <p className="text-sm text-slate-500">Show hand gestures to the camera</p>
+              {(language === 'english' && recognizedText) || (language === 'nepali' && recognizedTextNepali) ? (
+                <div className="text-center">
+                  <p className={`text-2xl font-bold ${language === 'nepali' ? 'text-3xl leading-loose' : ''}`}>
+                    {language === 'english' ? recognizedText : recognizedTextNepali}
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <svg className="w-12 h-12 text-blue-400 mb-4 animate-pulse flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
+                  </svg>
+                  <p className="text-slate-700 font-medium mb-1">Waiting for sign language input...</p>
+                  <p className="text-sm text-slate-500">Show hand gestures to the camera</p>
+                </>
+              )}
             </div>
           </div>
         </div>

@@ -1,29 +1,123 @@
 /**
- * Gesture to Text/Audio Mapping
+ * Gesture to Text/Audio Mapping (Bilingual: English & Nepali)
  * Maps recognized hand gestures to their text translations
  */
 
-export const gestureMapping: Record<string, string> = {
-  help: "I need help",
-  emergency: "This is an emergency",
-  hello: "Hello",
-  goodbye: "Goodbye",
-  yes: "Yes",
-  no: "No",
-  thank_you: "Thank you",
-  please: "Please",
-  water: "I need water",
-  pain: "I have pain",
-  bathroom: "I need to go to the bathroom",
-  doctor: "I need a doctor",
-  nurse: "I need a nurse",
-  medicine: "I need medicine",
-  sleep: "I want to sleep",
-  food: "I'm hungry",
-  comfortable: "I'm comfortable",
-  uncomfortable: "I'm uncomfortable",
-};
+export const gestureMapping = {
+  // Emergency & Basic Needs
+  EMERGENCY: {
+    EN: "EMERGENCY – Need help!",
+    NP: "आपतकालीन अवस्था – मद्दत चाहियो!",
+  },
+  WATER: {
+    EN: "I need water",
+    NP: "मलाई पानी चाहियो",
+  },
+  MEDICINE_TAKEN: {
+    EN: "I have taken my medicine",
+    NP: "मैले औषधि खाइसके",
+  },
+  CALL_NURSE: {
+    EN: "Please call the nurse",
+    NP: "कृपया नर्सलाई बोलाउनुहोस्",
+  },
+  HEADACHE: {
+    EN: "I have a headache",
+    NP: "मलाई टाउको दुखिरहेको छ",
+  },
+  STOMACH_PAIN: {
+    EN: "I have stomach pain",
+    NP: "मलाई पेट दुखिरहेको छ",
+  },
+  LEFT_PAIN: {
+    EN: "I have pain on my left side",
+    NP: "मेरो बाँया पट्टि दुखिरहेको छ",
+  },
+  RIGHT_PAIN: {
+    EN: "I have pain on my right side",
+    NP: "मेरो दायाँ पट्टि दुखिरहेको छ",
+  },
+  LEFT_DIRECTION: {
+    EN: "Left side pain",
+    NP: "बाँया पट्टि दुखाइ",
+  },
+  RIGHT_DIRECTION: {
+    EN: "Right side pain",
+    NP: "दायाँ पट्टि दुखाइ",
+  },
+  // Original gestures
+  help: {
+    EN: "I need help",
+    NP: "मलाई सहायता चाहियो",
+  },
+  hello: {
+    EN: "Hello",
+    NP: "नमस्ते",
+  },
+  goodbye: {
+    EN: "Goodbye",
+    NP: "अलविदा",
+  },
+  yes: {
+    EN: "Yes",
+    NP: "हो",
+  },
+  no: {
+    EN: "No",
+    NP: "होइन",
+  },
+  thank_you: {
+    EN: "Thank you",
+    NP: "धन्यवाद",
+  },
+  please: {
+    EN: "Please",
+    NP: "कृपया",
+  },
+  bathroom: {
+    EN: "I need to go to the bathroom",
+    NP: "मलाई बाथरुम जान चाहियो",
+  },
+  doctor: {
+    EN: "I need a doctor",
+    NP: "मलाई डाक्टर चाहियो",
+  },
+  nurse: {
+    EN: "I need a nurse",
+    NP: "मलाई नर्स चाहियो",
+  },
+  medicine: {
+    EN: "I need medicine",
+    NP: "मलाई औषधि चाहियो",
+  },
+  sleep: {
+    EN: "I want to sleep",
+    NP: "मलाई सुत्न चाहियो",
+  },
+  food: {
+    EN: "I'm hungry",
+    NP: "मलाई भोक लागेको छ",
+  },
+  comfortable: {
+    EN: "I'm comfortable",
+    NP: "मलाई आरामदायक छ",
+  },
+  uncomfortable: {
+    EN: "I'm uncomfortable",
+    NP: "मलाई असहज छ",
+  },
+} as Record<string, { EN: string; NP: string }>;
 
-export const getTextFromGesture = (gesture: string): string => {
-  return gestureMapping[gesture.toLowerCase()] || `Gesture: ${gesture}`;
+export const getTextFromGesture = (
+  gesture: string,
+  language: "EN" | "NP" = "EN"
+): string => {
+  const key = gesture.toUpperCase();
+  const translations = gestureMapping[key];
+
+  if (translations) {
+    return translations[language];
+  }
+
+  return `Gesture: ${gesture}`;
 };
