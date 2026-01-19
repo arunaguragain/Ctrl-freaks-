@@ -44,22 +44,7 @@ export default function Home() {
                 Learn More
               </Link>
             </div>
-            
-            {/* Stats */}
-            <div className="grid grid-cols-3 gap-6 pt-8">
-              <div>
-                <div className="text-3xl font-bold text-slate-900">98%</div>
-                <div className="text-sm text-slate-600">Accuracy</div>
-              </div>
-              <div>
-                <div className="text-3xl font-bold text-slate-900">Real-time</div>
-                <div className="text-sm text-slate-600">Translation</div>
-              </div>
-              <div>
-                <div className="text-3xl font-bold text-slate-900">24/7</div>
-                <div className="text-sm text-slate-600">Available</div>
-              </div>
-            </div>
+
           </div>
           
           {/* Right Content - Logo/Image */}
