@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import GestureLog from "../models/GestureLog";
 import { getTextFromGesture } from "../utils/gestureMapping";
+import aiService from "../services/aiService";
 
 interface GestureRequestBody {
   frameData: string;
@@ -21,15 +22,25 @@ export const handleGesture = async (req: Request<{}, {}, GestureRequestBody>, re
 
     // ----------------------------
     // TEMPORARY MOCK FOR TESTING
-    // ----------------------------
-    // Comment out the axios call temporarily to test without AI server
-    // const aiResponse = await axios.post(configModule.AI_SERVER_URL, { frameData });
-    // const { gesture, confidence } = aiResponse.data;
+    console.log("[gestureController] Processing gesture detection request");
 
-    // MOCK RESPONSE for testing
-    const gesture = "help";
-    const confidence = 95;
-    // ----------------------------
+    // Call real AI service for gesture detection
+    let gesture: string;
+    let confidence: number;
+
+    try {
+      const aiResponse = await aiService.detectGesture(frameData);
+      gesture = aiResponse.gesture;
+      confidence = aiResponse.confidence;
+      console.log(`[gestureController] AI detected: ${gesture} with confidence ${confidence}`);
+    } catch (error) {
+      console.error("[gestureController] AI service failed:", error);
+      // Fallback to error response instead of mock data
+      return res.status(503).json({
+        error: "AI service unavailable",
+        message: error instanceof Error ? error.message : "Unable to process gesture",
+      });
+    }
 
     // Get text translation from gesture
     const text = getTextFromGesture(gesture);
@@ -40,7 +51,7 @@ export const handleGesture = async (req: Request<{}, {}, GestureRequestBody>, re
     // Determine if emergency alert should be triggered
     const alertTriggered = (gesture === "help" || gesture === "emergency") && confidence >= 90;
 
-    console.log("Creating gesture log with:", { gesture, text, confidence, userId, alertTriggered });
+    console.log("[gestureController] Creating gesture log with:", { gesture, text, confidence, userId, alertTriggered });
 
     // Save gesture log in MongoDB
     const logEntry = await GestureLog.create({
@@ -49,10 +60,10 @@ export const handleGesture = async (req: Request<{}, {}, GestureRequestBody>, re
       audio,
       confidence,
       userId,
-      alertTriggered
+      alertTriggered,
     });
 
-    console.log("Gesture log saved:", logEntry);
+    console.log("[gestureController] Gesture log saved:", logEntry._id);
 
     // Return response to frontend
     res.json({ 
@@ -60,11 +71,60 @@ export const handleGesture = async (req: Request<{}, {}, GestureRequestBody>, re
       text,
       audio,
       confidence, 
-      alertTriggered 
+      alertTriggered,
     });
 
   } catch (err: any) {
-    console.error("Gesture controller error:", err?.message || err);
-    res.status(500).json({ error: "Server error", message: err?.message || "Unknown error" });
+    console.error("[gestureController] Error:", err?.message || err);
+    res.status(500).json({
+      error: "Server error",
+      message: err?.message || "Unknown error",
+    });
+  }
+};
+
+/**
+ * Health check endpoint
+ */
+export const healthCheck = async (req: Request, res: Response) => {
+  try {
+    const aiServiceHealthy = await aiService.healthCheck();
+
+    res.json({
+      status: "ok",
+      timestamp: new Date().toISOString(),
+      ai_service: aiServiceHealthy ? "connected" : "disconnected",
+      message: aiServiceHealthy ? "All services operational" : "Warning: AI service not responding",
+    });
+  } catch (err: any) {
+    console.error("[healthCheck] Error:", err?.message || err);
+    res.status(503).json({
+      status: "degraded",
+      timestamp: new Date().toISOString(),
+      ai_service: "disconnected",
+      message: err?.message || "Health check failed",
+    });
+  }
+};
+
+/**
+ * Get AI service information
+ */
+export const getServiceInfo = async (req: Request, res: Response) => {
+  try {
+    const serviceInfo = await aiService.getServiceInfo();
+    res.json({
+      backend: {
+        status: "running",
+        version: "1.0.0",
+      },
+      ai_service: serviceInfo,
+    });
+  } catch (err: any) {
+    console.error("[getServiceInfo] Error:", err?.message || err);
+    res.status(500).json({
+      error: "Failed to retrieve service info",
+      message: err?.message || "Unknown error",
+    });
   }
 };

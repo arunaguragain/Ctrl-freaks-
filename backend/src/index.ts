@@ -20,6 +20,27 @@ app.use((req, res, next) => {
 app.use("/gesture", gestureRoutes);
 
 app.get("/", (req: express.Request, res: express.Response) => res.send("Backend running"));
+app.get("/health", (req: express.Request, res: express.Response) => {
+  res.json({
+    status: "ok",
+    timestamp: new Date().toISOString(),
+    uptime: process.uptime(),
+  });
+});
+
+app.get("/info", (req: express.Request, res: express.Response) => {
+  res.json({
+    name: "Sign Language Healthcare Backend",
+    version: "1.0.0",
+    endpoints: {
+      health: "GET /health",
+      info: "GET /info",
+      gesture: "POST /gesture",
+      gestureHealth: "GET /gesture/health",
+      gestureInfo: "GET /gesture/info",
+    },
+  });
+});
 
 // Error handling middleware
 app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
