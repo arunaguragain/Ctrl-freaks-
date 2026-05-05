@@ -44,13 +44,13 @@ Sign Language Healthcare is a full-stack application that uses computer vision a
 
 ### Key Features
 
-✨ **Real-time Gesture Detection** - AI-powered video frame analysis for instant sign recognition (Python + MediaPipe + OpenCV)  
-🎥 **Live Webcam Capture** - Stream video directly from user's camera with auto-capture every 500ms  
-🔊 **Bilingual Audio Feedback** - Web Speech API for natural English & Nepali text-to-speech  
-📝 **Gesture Logging** - Track and store communication history with timestamps in MongoDB  
-⚠️ **Emergency Detection** - Alert system for critical healthcare gestures  
-🌐 **Modern Web UI** - Responsive Next.js frontend with Tailwind CSS  
-📱 **User-Friendly Interface** - Intuitive design optimized for accessibility  
+**Real-time Gesture Detection** - AI-powered video frame analysis for instant sign recognition (Python + MediaPipe + OpenCV)  
+**Live Webcam Capture** - Stream video directly from user's camera with auto-capture every 500ms  
+**Bilingual Audio Feedback** - Web Speech API for natural English & Nepali text-to-speech  
+**Gesture Logging** - Track and store communication history with timestamps in MongoDB  
+**Emergency Detection** - Alert system for critical healthcare gestures  
+**Modern Web UI** - Responsive Next.js frontend with Tailwind CSS  
+**User-Friendly Interface** - Intuitive design optimized for accessibility  
 🇳🇵 **Bilingual Support** - Full English & Nepali translation (25+ healthcare gestures)  
 
 ## Tech Stack
@@ -185,7 +185,7 @@ sign-language-healthcare/
 
 3. **Create `.env` file:**
    ```env
-   MONGO_URI=mongodb://localhost:27017/sign-language-healthcare
+  MONGO_URI=mongodb://localhost:27017/your-database-name
    AI_SERVER_URL=http://localhost:5005
    PORT=5000
    NODE_ENV=development
@@ -371,8 +371,6 @@ Users can switch between English and Nepali:
 
 ## Frontend Pages & Features
 
-## Frontend Pages & Features
-
 ### Pages
 
 #### `/` (Home)
@@ -498,143 +496,26 @@ const {
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-## Usage Example
-
-```typescript
-import { useVideoCapture } from "@/hooks/useVideoCapture";
-import { useGestureDetection } from "@/hooks/useGestureDetection";
-import { useGestureContext } from "@/context/GestureContext";
-import { useState, useEffect, useRef } from 'react';
-
-export function GestureDetectionComponent() {
-  const [language, setLanguage] = useState<'english' | 'nepali'>('nepali');
-  const [audioEnabled, setAudioEnabled] = useState(true);
-  const [cameraActive, setCameraActive] = useState(false);
-  const captureIntervalRef = useRef<NodeJS.Timeout | null>(null);
-  
-  const { videoRef, canvasRef, startCapture, stopCapture } = useVideoCapture();
-  const { detectGesture, playAudio } = useGestureDetection();
-  const { addToHistory } = useGestureContext();
-
-  // Handle camera toggle
-  useEffect(() => {
-    if (cameraActive) {
-      startCapture();
-      // Auto-capture every 500ms
-      captureIntervalRef.current = setInterval(captureAndSendFrame, 500);
-    } else {
-      stopCapture();
-      if (captureIntervalRef.current) clearInterval(captureIntervalRef.current);
-    }
-    return () => {
-      if (captureIntervalRef.current) clearInterval(captureIntervalRef.current);
-      stopCapture();
-    };
-  }, [cameraActive]);
-
-  const captureAndSendFrame = async () => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    
-    const frameData = canvas.toDataURL('image/jpeg');
-    const result = await detectGesture(frameData);
-    
-    if (result) {
-      addToHistory(result);
-      
-      // Display appropriate language
-      const displayText = language === 'english' 
-        ? result.text 
-        : result.textNepali;
-      
-      console.log(`Gesture: ${result.gesture}`);
-      console.log(`Text: ${displayText}`);
-      console.log(`Confidence: ${result.confidence}`);
-      
-      // Play audio if enabled
-      if (audioEnabled) {
-        playAudio(displayText);
-      }
-      
-      // Show alert if emergency
-      if (result.alertTriggered) {
-        console.warn('⚠️ ALERT! Emergency gesture detected!');
-      }
-    }
-  };
-
-  return (
-    <div className="flex gap-8">
-      {/* Video Section */}
-      <div className="flex-1">
-        <video 
-          ref={videoRef} 
-          autoPlay 
-          className="w-full rounded-lg bg-black"
-        />
-        <button 
-          onClick={() => setCameraActive(!cameraActive)}
-          className="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg"
-        >
-          {cameraActive ? 'Stop Camera' : 'Enable Camera'}
-        </button>
-      </div>
-
-      {/* Controls & Display Section */}
-      <div className="flex-1">
-        {/* Language Toggle */}
-        <div className="flex gap-2 mb-4">
-          <button 
-            onClick={() => setLanguage('english')}
-            className={language === 'english' ? 'bg-blue-600 text-white px-4 py-2 rounded' : 'bg-gray-200 px-4 py-2 rounded'}
-          >
-            English
-          </button>
-          <button 
-            onClick={() => setLanguage('nepali')}
-            className={language === 'nepali' ? 'bg-blue-600 text-white px-4 py-2 rounded' : 'bg-gray-200 px-4 py-2 rounded'}
-          >
-            नेपाली
-          </button>
-        </div>
-
-        {/* Audio Toggle */}
-        <label className="flex items-center gap-2 mb-4">
-          <input 
-            type="checkbox" 
-            checked={audioEnabled}
-            onChange={() => setAudioEnabled(!audioEnabled)}
-          />
-          Enable Audio
-        </label>
-
-        {/* Hidden Canvas for Frame Capture */}
-        <canvas ref={canvasRef} style={{ display: 'none' }} />
-      </div>
-    </div>
-  );
-}
-```
 
 **Key Features Demonstrated:**
-- ✅ Bilingual language toggle (English/Nepali)
-- ✅ Audio playback toggle
-- ✅ Auto-capture frames every 500ms
-- ✅ Display appropriate language based on selection
-- ✅ Alert for emergency gestures
-- ✅ Gesture history tracking
+- Bilingual language toggle (English/Nepali)
+- Audio playback toggle
+- Auto-capture frames every 500ms
+- Display appropriate language based on selection
+- Alert for emergency gestures
+- Gesture history tracking
 
 ## Environment Variables
 
 ### Python AI Server
 - No configuration needed for local development
 - Default runs on `http://127.0.0.1:5005`
-- ✅ CORS enabled for frontend/backend communication
+- CORS enabled for frontend/backend communication
 
 ### Backend (`.env`)
 ```env
 # MongoDB Connection
-MONGO_URI=mongodb://localhost:27017/sign-language-healthcare
+MONGO_URI=mongodb://localhost:27017/your-database-name
 
 # Python AI Server
 AI_SERVER_URL=http://localhost:5005
@@ -790,31 +671,31 @@ Expected Response:
 
 ## Security Considerations
 
-⚠️ **Important Security Notes:**
+**Important Security Notes:**
 
-✅ **Input Validation**
+**Input Validation**
 - Validate all user inputs on both client and server
 - Sanitize base64 frame data
 - Use TypeScript strict mode
 
-✅ **Authentication & Authorization**
+**Authentication & Authorization**
 - Implement user authentication for healthcare compliance
 - Add role-based access control (RBAC)
 - Protect gesture history endpoints
 
-✅ **Data Protection**
+**Data Protection**
 - Use HTTPS in production (SSL/TLS)
 - Encrypt MongoDB connection with credentials
 - Implement GDPR/HIPAA compliance for healthcare data
 - Add data encryption at rest
 
-✅ **API Security**
+**API Security**
 - Implement rate limiting on API endpoints
 - Use API keys for AI server communication
 - Add request signing/validation
 - Implement CORS carefully
 
-✅ **Deployment**
+**Deployment**
 - Use environment variables for sensitive configs
 - Never commit `.env` files
 - Implement proper error handling (no stack traces in production)
@@ -822,12 +703,12 @@ Expected Response:
 
 ## Accessibility
 
-- ♿ Keyboard navigation support
-- 🎨 High contrast color schemes
-- 📱 Responsive design for various devices
-- 🔊 Audio feedback for all interactions
-- 📝 Text alternatives for visual elements
-- 🌐 Bilingual UI (English & Nepali)
+- Keyboard navigation support
+- High contrast color schemes
+- Responsive design for various devices
+- Audio feedback for all interactions
+- Text alternatives for visual elements
+- Bilingual UI (English & Nepali)
 
 ## Contributing
 
@@ -897,21 +778,21 @@ Expected Response:
 
 ## Future Enhancements
 
-🚀 **Planned Features:**
-- 🌍 Multi-language sign language support (US Sign Language, Indian Sign Language)
-- 🗣️ Real-time translation to multiple spoken languages
-- 📱 Mobile app (React Native / Flutter)
-- 🤝 Advanced gesture combinations recognition
-- 🧠 Machine learning model optimization and fine-tuning
-- 🏥 Integration with healthcare management systems (EHR)
-- 📞 Video call integration for remote consultations
-- 📊 Gesture history analytics and reporting dashboard
-- 🔔 Push notifications for alerts
-- 👥 Multi-user support with role-based access
-- 🌙 Dark mode support
-- 🔐 End-to-end encryption for sensitive data
-- 🎯 Custom gesture training for individual users
-- 📈 Performance metrics and usage statistics
+**Planned Features:**
+- Multi-language sign language support (US Sign Language, Indian Sign Language)
+- Real-time translation to multiple spoken languages
+- Mobile app (React Native / Flutter)
+- Advanced gesture combinations recognition
+- Machine learning model optimization and fine-tuning
+- Integration with healthcare management systems (EHR)
+- Video call integration for remote consultations
+- Gesture history analytics and reporting dashboard
+- Push notifications for alerts
+- Multi-user support with role-based access
+- Dark mode support
+- End-to-end encryption for sensitive data
+- Custom gesture training for individual users
+- Performance metrics and usage statistics
 
 ---
 
@@ -931,4 +812,4 @@ For issues, feature requests, or questions:
 **Built with ❤️ to break barriers in healthcare communication**
 
 *Last Updated: May 2024*
-*Developed by: Team Sign Language Healthcare*
+*Developed by: Team Ctrl Freaks*
