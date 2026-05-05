@@ -5,7 +5,6 @@ export interface IGestureLog extends Document {
   gesture: string;
   text: string;
   audio?: string;
-  confidence: number;
   userId?: string;
   alertTriggered: boolean;
 }
@@ -15,7 +14,6 @@ const gestureLogSchema: Schema = new Schema({
   gesture: { type: String, required: true },
   text: { type: String, required: true },
   audio: { type: String }, // URL or base64 encoded audio
-  confidence: { type: Number, required: true },
   userId: { type: String },
   alertTriggered: { type: Boolean, default: false }
 });

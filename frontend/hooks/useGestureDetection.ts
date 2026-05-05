@@ -22,6 +22,7 @@ export const useGestureDetection = () => {
   });
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioPlayingRef = useRef<boolean>(false);
 
   /**
    * Detect gesture from frame data
@@ -66,28 +67,95 @@ export const useGestureDetection = () => {
   );
 
   /**
-   * Play audio for detected gesture
-   * @param audioUrl - URL or data URL of audio
+   * Play audio for detected gesture using Web Speech API
+   * @param text - Text to speak
    */
-  const playAudio = useCallback((audioUrl: string) => {
+  const playAudio = useCallback((text: string) => {
     try {
-      setState((prev) => ({ ...prev, isPlayingAudio: true }));
+      console.log('🔊 playAudio function called with text:', text);
+      
+      // Use Web Speech API (browser native)
+      if ('speechSynthesis' in window) {
+        // Wait for voices to load
+        const speak = () => {
+          const utterance = new SpeechSynthesisUtterance(text);
+          
+          // Get available voices
+          const voices = window.speechSynthesis.getVoices();
+          console.log('📢 Available voices:', voices.length);
+          
+          // Detect language from text (Nepali characters vs English)
+          const hasNepaliChars = /[\u0900-\u097F]/.test(text);
+          console.log('🔍 Text analysis - Has Nepali chars:', hasNepaliChars, '| Text:', text);
+          
+          if (hasNepaliChars) {
+            // Try to find Hindi/Nepali voice (they're similar)
+            const nepaliVoice = voices.find(v => 
+              v.lang.includes('ne') || v.lang.includes('hi') || v.lang.includes('HI')
+            );
+            
+            if (nepaliVoice) {
+              utterance.voice = nepaliVoice;
+              utterance.lang = nepaliVoice.lang;
+              console.log('🎵 Using Nepali/Hindi voice:', nepaliVoice.name, '| Lang:', nepaliVoice.lang);
+            } else {
+              // Fallback: use default voice without language restriction
+              utterance.lang = 'en-US';
+              console.log('⚠️ No Nepali/Hindi voice found, using default voice for Nepali text');
+            }
+          } else {
+            // English text - find English voice
+            const englishVoice = voices.find(v => v.lang.includes('en'));
+            if (englishVoice) {
+              utterance.voice = englishVoice;
+              utterance.lang = englishVoice.lang;
+              console.log('🎵 Using English voice:', englishVoice.name, '| Lang:', englishVoice.lang);
+            } else {
+              utterance.lang = 'en-US';
+              console.log('⚠️ No English voice found, using default');
+            }
+          }
+          
+          utterance.rate = 0.85;
+          utterance.pitch = 1;
+          utterance.volume = 1;
 
-      if (!audioRef.current) {
-        audioRef.current = new Audio();
+          audioPlayingRef.current = true;
+          setState((prev) => ({ ...prev, isPlayingAudio: true }));
+
+          utterance.onstart = () => {
+            console.log('▶️ Audio started playing');
+          };
+
+          utterance.onend = () => {
+            console.log('✅ Audio finished');
+            audioPlayingRef.current = false;
+            setState((prev) => ({ ...prev, isPlayingAudio: false }));
+          };
+
+          utterance.onerror = (event) => {
+            console.error('❌ Speech error:', event.error, event);
+            audioPlayingRef.current = false;
+            setState((prev) => ({ ...prev, isPlayingAudio: false }));
+          };
+
+          window.speechSynthesis.speak(utterance);
+        };
+
+        // Chrome needs voices to load first
+        if (window.speechSynthesis.getVoices().length === 0) {
+          window.speechSynthesis.onvoiceschanged = () => {
+            speak();
+          };
+        } else {
+          speak();
+        }
+      } else {
+        console.warn('⚠️ Web Speech API not supported in this browser');
       }
-
-      audioRef.current.src = audioUrl;
-      audioRef.current.onended = () => {
-        setState((prev) => ({ ...prev, isPlayingAudio: false }));
-      };
-
-      audioRef.current.play().catch((error) => {
-        console.error("Error playing audio:", error);
-        setState((prev) => ({ ...prev, isPlayingAudio: false }));
-      });
     } catch (error) {
-      console.error("Error setting up audio:", error);
+      console.error('❌ Error setting up audio:', error);
+      audioPlayingRef.current = false;
       setState((prev) => ({ ...prev, isPlayingAudio: false }));
     }
   }, []);
@@ -100,6 +168,7 @@ export const useGestureDetection = () => {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
     }
+    audioPlayingRef.current = false;
     setState((prev) => ({ ...prev, isPlayingAudio: false }));
   }, []);
 

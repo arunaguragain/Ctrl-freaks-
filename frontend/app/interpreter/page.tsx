@@ -1,53 +1,123 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { useVideoCapture } from '@/hooks/useVideoCapture';
+import { useGestureDetection } from '@/hooks/useGestureDetection';
+import { useGestureContext } from '@/context/GestureContext';
+import { gestureApi } from '@/lib/api';
 
 export default function Interpreter() {
   const [language, setLanguage] = useState<'english' | 'nepali'>('nepali');
-  const [audioEnabled, setAudioEnabled] = useState(true);
+  const [audioEnabled, setAudioEnabled] = useState(true); // Enable audio by default
   const [cameraActive, setCameraActive] = useState(false);
-  const [cameraError, setCameraError] = useState<string | null>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const streamRef = useRef<MediaStream | null>(null);
+  const [recognizedText, setRecognizedText] = useState<string>('');
+  const [recognizedTextNepali, setRecognizedTextNepali] = useState<string>('');
+  const captureIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  
+  const { state: videoCaptureState, startCapture, stopCapture, videoRef, canvasRef } = useVideoCapture();
+  const { detectGesture, playAudio } = useGestureDetection();
+  const { addToHistory } = useGestureContext();
 
   useEffect(() => {
     if (cameraActive) {
-      startCamera();
+      startCapture();
     } else {
-      stopCamera();
+      stopCapture();
     }
 
     return () => {
-      stopCamera();
+      if (captureIntervalRef.current) {
+        clearInterval(captureIntervalRef.current);
+      }
+      stopCapture();
     };
-  }, [cameraActive]);
+  }, [cameraActive, startCapture, stopCapture]);
 
-  const startCamera = async () => {
+  // Auto-capture frames every 500ms when camera is active
+  useEffect(() => {
+    if (videoCaptureState.isActive && cameraActive) {
+      captureIntervalRef.current = setInterval(async () => {
+        await captureAndSendFrame();
+      }, 500);
+    } else {
+      if (captureIntervalRef.current) {
+        clearInterval(captureIntervalRef.current);
+        captureIntervalRef.current = null;
+      }
+    }
+
+    return () => {
+      if (captureIntervalRef.current) {
+        clearInterval(captureIntervalRef.current);
+      }
+    };
+  }, [videoCaptureState.isActive, cameraActive]);
+
+  const captureAndSendFrame = async () => {
     try {
-      setCameraError(null);
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { 
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
-          facingMode: 'user'
-        },
-        audio: false,
-      });
+      if (!videoRef.current || !canvasRef.current) return;
+
+      const canvas = canvasRef.current;
+      const context = canvas.getContext('2d');
+      if (!context) return;
+
+      canvas.width = videoRef.current.videoWidth;
+      canvas.height = videoRef.current.videoHeight;
+      context.drawImage(videoRef.current, 0, 0);
       
-      streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
+      const frameData = canvas.toDataURL('image/jpeg', 0.8);
+      
+      const result = await detectGesture(frameData);
+      console.log('🎯 Detection result received:', result);
+
+      // Only process if a valid gesture was detected
+      if (result && result.gesture && result.text) {
+        console.log('✅ Valid gesture detected:', result.gesture);
+        console.log('📝 Full result object:', JSON.stringify(result, null, 2));
+        
+        addToHistory(result);
+
+        // Store both language versions
+        setRecognizedText(result.text);
+        setRecognizedTextNepali(result.textNepali || result.text);
+        console.log('Updated text - EN:', result.text, 'NP:', result.textNepali);
+
+        // Get text based on selected language for display
+        const displayText = language === 'nepali' ? (result.textNepali || result.text) : result.text;
+        console.log('🌐 Selected language:', language, '| Display text:', displayText);
+        console.log('🔊 Audio enabled state:', audioEnabled);
+
+        // Play audio in BOTH languages if enabled
+        if (audioEnabled) {
+          console.log('🔊 Playing audio - First English, then Nepali');
+          console.log('🔊 English text:', result.text);
+          console.log('🔊 Nepali text:', result.textNepali);
+          
+          // Play English first
+          playAudio(result.text);
+          
+          // Wait 3 seconds then play Nepali
+          if (result.textNepali) {
+            setTimeout(() => {
+              console.log('🔊 Now playing Nepali audio');
+              playAudio(result.textNepali);
+            }, 3000);
+          }
+        } else {
+          console.log('🔇 Audio is disabled');
+        }
+
+        // Upload frame to database only when gesture is detected
+        try {
+          await gestureApi.uploadFrame(frameData, result.gesture, result.text);
+          console.log('📤 Frame uploaded to database');
+        } catch (uploadError) {
+          console.error('Error uploading frame:', uploadError);
+          // Don't fail the gesture detection if upload fails
+        }
       }
     } catch (error) {
-      setCameraError('Camera access denied. Please enable camera permissions in your browser settings.');
-      setCameraActive(false);
-    }
-  };
-
-  const stopCamera = () => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach(track => track.stop());
-      streamRef.current = null;
+      console.error('Error capturing frame:', error);
     }
   };
   
@@ -62,7 +132,7 @@ export default function Interpreter() {
           <div className="bg-white rounded-2xl shadow-lg p-6 border border-slate-200 flex flex-col overflow-hidden">
             <h2 className="text-lg font-bold text-slate-900 mb-4">Live Camera Feed</h2>
             <div className="relative flex-1 bg-gradient-to-br from-slate-100 to-slate-200 rounded-xl flex items-center justify-center overflow-hidden">
-              {cameraActive && !cameraError ? (
+              {cameraActive && !videoCaptureState.error ? (
                 <video
                   ref={videoRef}
                   autoPlay
@@ -79,10 +149,10 @@ export default function Interpreter() {
                     </svg>
                   </div>
                   <h3 className="text-lg font-semibold text-slate-700 mb-2">
-                    {cameraError ? 'Camera Error' : 'Camera Inactive'}
+                    {videoCaptureState.error ? 'Camera Error' : 'Camera Inactive'}
                   </h3>
                   <p className="text-sm text-slate-600 mb-4">
-                    {cameraError || 'Click the button below to enable camera'}
+                    {videoCaptureState.error || 'Click the button below to enable camera'}
                   </p>
                   <button 
                     onClick={() => setCameraActive(!cameraActive)}
@@ -95,7 +165,7 @@ export default function Interpreter() {
                   </button>
                 </div>
               )}
-              {cameraActive && !cameraError && (
+              {cameraActive && !videoCaptureState.error && (
                 <button 
                   onClick={() => setCameraActive(false)}
                   className="absolute top-4 right-4 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors inline-flex items-center gap-2 text-sm font-medium"
@@ -155,11 +225,21 @@ export default function Interpreter() {
               </div>
             </div>
             <div className="flex-1 bg-gradient-to-br from-slate-50 to-blue-50/30 rounded-xl p-8 flex flex-col items-center justify-center border border-slate-200 overflow-auto">
-              <svg className="w-12 h-12 text-blue-400 mb-4 animate-pulse flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
-              </svg>
-              <p className="text-slate-700 font-medium mb-1">Waiting for sign language input...</p>
-              <p className="text-sm text-slate-500">Show hand gestures to the camera</p>
+              {(language === 'english' && recognizedText) || (language === 'nepali' && recognizedTextNepali) ? (
+                <div className="text-center">
+                  <p className={`text-2xl font-bold ${language === 'nepali' ? 'text-3xl leading-loose' : ''}`}>
+                    {language === 'english' ? recognizedText : recognizedTextNepali}
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <svg className="w-12 h-12 text-blue-400 mb-4 animate-pulse flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
+                  </svg>
+                  <p className="text-slate-700 font-medium mb-1">Waiting for sign language input...</p>
+                  <p className="text-sm text-slate-500">Show hand gestures to the camera</p>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -169,6 +249,9 @@ export default function Interpreter() {
           <p>© 2026 Nepali Sign Language Interpreter - Healthcare Edition</p>
           <p className="text-xs text-slate-500 mt-1">Designed for accessibility and ease of use</p>
         </footer>
+
+        {/* Hidden canvas for frame capture */}
+        <canvas ref={canvasRef} style={{ display: 'none' }} />
       </div>
     </div>
   );

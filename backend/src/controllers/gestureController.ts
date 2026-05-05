@@ -1,7 +1,12 @@
 import { Request, Response } from "express";
 import GestureLog from "../models/GestureLog";
 import { getTextFromGesture } from "../utils/gestureMapping";
+<<<<<<< HEAD
 import aiService from "../services/aiService";
+=======
+import axios from "axios";
+import configModule from "../utils/config";
+>>>>>>> 8de63805f80c74cf49f24793919721bb0480df1a
 
 interface GestureRequestBody {
   frameData: string;
@@ -20,6 +25,7 @@ export const handleGesture = async (req: Request<{}, {}, GestureRequestBody>, re
   try {
     const { frameData, userId } = req.body;
 
+<<<<<<< HEAD
     // ----------------------------
     // TEMPORARY MOCK FOR TESTING
     console.log("[gestureController] Processing gesture detection request");
@@ -40,38 +46,60 @@ export const handleGesture = async (req: Request<{}, {}, GestureRequestBody>, re
         error: "AI service unavailable",
         message: error instanceof Error ? error.message : "Unable to process gesture",
       });
+=======
+    // Call AI service
+    const aiResponse = await axios.post(configModule.AI_SERVER_URL, { frameData });
+    const { gesture, message } = aiResponse.data;
+
+    // Skip if no gesture detected
+    if (!gesture) {
+      return res.json({ gesture: null, text: null, textNepali: null, audio: null, alertTriggered: false });
+>>>>>>> 8de63805f80c74cf49f24793919721bb0480df1a
     }
 
-    // Get text translation from gesture
-    const text = getTextFromGesture(gesture);
+    // Always use our bilingual gesture mapping (ignore Python message)
+    const text = getTextFromGesture(gesture, "EN");
+    const textNepali = getTextFromGesture(gesture, "NP") || text; // Fallback to English if Nepali not found
 
-    // Generate audio URL for the text
+    console.log("Gesture from AI:", gesture);
+    console.log("Text EN:", text);
+    console.log("Text NP:", textNepali);
+
+    // Generate audio URL for the text (use English text)
     const audio = generateAudioUrl(text);
 
     // Determine if emergency alert should be triggered
-    const alertTriggered = (gesture === "help" || gesture === "emergency") && confidence >= 90;
+    const alertTriggered = gesture === "EMERGENCY";
 
+<<<<<<< HEAD
     console.log("[gestureController] Creating gesture log with:", { gesture, text, confidence, userId, alertTriggered });
+=======
+    console.log("Creating gesture log with:", { gesture, text, textNepali, userId, alertTriggered });
+>>>>>>> 8de63805f80c74cf49f24793919721bb0480df1a
 
     // Save gesture log in MongoDB
     const logEntry = await GestureLog.create({
       gesture,
       text,
       audio,
-      confidence,
       userId,
       alertTriggered,
     });
 
     console.log("[gestureController] Gesture log saved:", logEntry._id);
 
-    // Return response to frontend
+    // Return response to frontend with both languages
     res.json({ 
       gesture, 
       text,
+      textNepali,
       audio,
+<<<<<<< HEAD
       confidence, 
       alertTriggered,
+=======
+      alertTriggered 
+>>>>>>> 8de63805f80c74cf49f24793919721bb0480df1a
     });
 
   } catch (err: any) {
